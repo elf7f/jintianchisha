@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/diet")
+/**
+ * 饮食推荐主入口。
+ */
 public class DietController {
 
     private final AuthService authService;
@@ -27,6 +30,9 @@ public class DietController {
     }
 
     @PostMapping("/recommend")
+    /**
+     * 根据当前输入条件生成一份新的推荐结果。
+     */
     public ApiResponse<DietRecommendVO> recommend(HttpServletRequest httpRequest,
                                                   @Valid @RequestBody DietRecommendRequest request) {
         SysUser user = authService.requireCurrentUser(httpRequest);
@@ -34,6 +40,9 @@ public class DietController {
     }
 
     @PostMapping("/regenerate/{recordId}")
+    /**
+     * 读取历史记录的原始条件，再次请求模型生成新结果。
+     */
     public ApiResponse<DietRecommendVO> regenerate(HttpServletRequest httpRequest,
                                                    @PathVariable Long recordId) {
         SysUser user = authService.requireCurrentUser(httpRequest);

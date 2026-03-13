@@ -5,6 +5,9 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
+/**
+ * 允许前后端本地分离开发时跨域访问后端接口。
+ */
 public class CorsConfig implements WebMvcConfigurer {
 
     @Override

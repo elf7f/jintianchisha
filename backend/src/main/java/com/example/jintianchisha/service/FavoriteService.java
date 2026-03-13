@@ -20,6 +20,9 @@ import java.util.Map;
 import java.util.Objects;
 
 @Service
+/**
+ * 收藏业务服务。
+ */
 public class FavoriteService {
 
     private final DietResultCodec dietResultCodec;
@@ -38,6 +41,9 @@ public class FavoriteService {
     }
 
     @Transactional
+    /**
+     * 只允许收藏自己的推荐记录，并且禁止重复收藏。
+     */
     public void add(Long userId, Long recordId) {
         DietRecommendRecord record = recordService.requireRecord(recordId);
         if (!Objects.equals(record.getUserId(), userId)) {
@@ -57,6 +63,9 @@ public class FavoriteService {
     }
 
     @Transactional
+    /**
+     * 取消收藏。
+     */
     public void remove(Long userId, Long recordId) {
         int deleted = dietFavoriteMapper.delete(new LambdaQueryWrapper<DietFavorite>()
                 .eq(DietFavorite::getUserId, userId)
@@ -66,6 +75,9 @@ public class FavoriteService {
         }
     }
 
+    /**
+     * 收藏列表返回的仍然是推荐记录视图，只是数据来源先经过收藏表筛选。
+     */
     public PageResponse<DietRecordVO> pageMine(Long userId, long current, long size) {
         Page<DietFavorite> page = dietFavoriteMapper.selectPage(
                 new Page<>(current, size),
@@ -81,6 +93,7 @@ public class FavoriteService {
                 .in(DietRecommendRecord::getId, recordIds));
         Map<Long, DietRecommendRecord> recordMap = new HashMap<>();
         records.forEach(record -> recordMap.put(record.getId(), record));
+        // 按收藏表的顺序回填记录，避免数据库 in 查询打乱原本的收藏顺序。
         List<DietRecordVO> result = page.getRecords().stream()
                 .map(DietFavorite::getRecordId)
                 .map(recordMap::get)

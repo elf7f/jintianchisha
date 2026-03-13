@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/record")
+/**
+ * 历史记录接口。
+ */
 public class RecordController {
 
     private final AuthService authService;
@@ -27,6 +30,9 @@ public class RecordController {
     }
 
     @GetMapping("/page")
+    /**
+     * 分页查看当前用户自己的推荐历史。
+     */
     public ApiResponse<PageResponse<DietRecordVO>> page(HttpServletRequest httpRequest,
                                                         @RequestParam(defaultValue = "1") long current,
                                                         @RequestParam(defaultValue = "10") long size) {
@@ -35,6 +41,9 @@ public class RecordController {
     }
 
     @GetMapping("/{id}")
+    /**
+     * 查看单条历史记录详情。
+     */
     public ApiResponse<DietRecordVO> detail(HttpServletRequest httpRequest,
                                             @PathVariable Long id) {
         SysUser user = authService.requireCurrentUser(httpRequest);
@@ -42,6 +51,9 @@ public class RecordController {
     }
 
     @DeleteMapping("/{id}")
+    /**
+     * 删除自己的历史记录。
+     */
     public ApiResponse<Void> delete(HttpServletRequest httpRequest,
                                     @PathVariable Long id) {
         SysUser user = authService.requireCurrentUser(httpRequest);

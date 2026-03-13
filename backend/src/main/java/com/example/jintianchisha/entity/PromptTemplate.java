@@ -13,6 +13,9 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @TableName("prompt_template")
+/**
+ * Prompt 模板表实体。
+ */
 public class PromptTemplate {
 
     @TableId(type = IdType.AUTO)

@@ -17,6 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/prompt-template")
+/**
+ * Prompt 模板维护接口。
+ *
+ * <p>当前项目保留了一套轻量的系统级模板配置，
+ * 用于控制不同场景下的提示词策略。</p>
+ */
 public class PromptTemplateController {
 
     private final AuthService authService;
@@ -28,6 +34,9 @@ public class PromptTemplateController {
     }
 
     @GetMapping("/page")
+    /**
+     * 分页查看当前所有 Prompt 模板。
+     */
     public ApiResponse<PageResponse<PromptTemplate>> promptPage(HttpServletRequest httpRequest,
                                                                 @RequestParam(defaultValue = "1") long current,
                                                                 @RequestParam(defaultValue = "10") long size) {
@@ -36,6 +45,9 @@ public class PromptTemplateController {
     }
 
     @PostMapping("/save")
+    /**
+     * 新增或修改模板。
+     */
     public ApiResponse<PromptTemplate> savePrompt(HttpServletRequest httpRequest,
                                                   @Valid @RequestBody PromptTemplateSaveRequest request) {
         authService.requireCurrentUser(httpRequest);

@@ -13,6 +13,9 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @TableName("sys_user")
+/**
+ * 用户表实体。
+ */
 public class SysUser {
 
     @TableId(type = IdType.AUTO)

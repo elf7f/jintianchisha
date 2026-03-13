@@ -4,6 +4,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+/**
+ * 新增或修改 Prompt 模板时的请求参数。
+ */
 public record PromptTemplateSaveRequest(
         Long id,
         @NotBlank(message = "模板名称不能为空")

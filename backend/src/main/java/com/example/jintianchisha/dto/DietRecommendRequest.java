@@ -8,6 +8,11 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
+/**
+ * 发起饮食推荐时的请求参数。
+ *
+ * <p>这里既承载前端表单字段，也承担基础参数校验职责。</p>
+ */
 public record DietRecommendRequest(
         @NotBlank(message = "用餐类型不能为空")
         String mealType,

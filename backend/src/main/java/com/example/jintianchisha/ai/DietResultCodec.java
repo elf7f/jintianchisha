@@ -14,6 +14,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
+/**
+ * 负责把模型原始输出转换成前后端都能稳定消费的结构化结果。
+ *
+ * <p>理想情况下模型会直接返回 JSON，但实际调用中经常会出现：
+ * 1. 包裹了 markdown 代码块；
+ * 2. 只返回半结构化文本；
+ * 3. 字段不完整。
+ * 所以这里要同时承担清洗、解析、兜底和标准化四个职责。</p>
+ */
 public class DietResultCodec {
 
     private static final Pattern CODE_FENCE_PATTERN = Pattern.compile("^```(?:json)?\\s*(.*?)\\s*```$", Pattern.DOTALL);
@@ -26,6 +35,9 @@ public class DietResultCodec {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 优先按 JSON 解析；如果模型没有严格遵守格式，再退回文本分段解析。
+     */
     public StructuredDietResultVO parse(String rawResult) {
         String cleaned = cleanup(rawResult);
         if (!StringUtils.hasText(cleaned)) {
@@ -41,6 +53,9 @@ public class DietResultCodec {
         return normalize(textParsed);
     }
 
+    /**
+     * 把结构化对象重新序列化成标准 JSON，统一保存到数据库。
+     */
     public String toJson(StructuredDietResultVO result) {
         try {
             return objectMapper.writeValueAsString(normalize(result));
@@ -69,6 +84,10 @@ public class DietResultCodec {
         }
     }
 
+    /**
+     * 当模型返回的不是 JSON，而是“推荐方案：... 推荐理由：...”这类文本时，
+     * 尝试按中文标题分段提取。
+     */
     private StructuredDietResultVO parseSections(String cleaned) {
         return new StructuredDietResultVO(
                 findSection(cleaned, "推荐方案", "recommendation"),
@@ -80,6 +99,9 @@ public class DietResultCodec {
         );
     }
 
+    /**
+     * 把空字段补成默认文案，避免前端展示时出现大量空白区域。
+     */
     private StructuredDietResultVO normalize(StructuredDietResultVO result) {
         if (result == null) {
             return fallback("");
@@ -97,6 +119,9 @@ public class DietResultCodec {
         );
     }
 
+    /**
+     * 最后的兜底结果。哪怕模型完全没按要求返回，也尽量给前端一份可展示的数据。
+     */
     private StructuredDietResultVO fallback(String rawContent) {
         String recommendation = trimRecommendation(rawContent);
         return new StructuredDietResultVO(
@@ -109,6 +134,9 @@ public class DietResultCodec {
         );
     }
 
+    /**
+     * 兼容模型把 JSON 放进 ```json 代码块里的情况。
+     */
     private String cleanup(String rawResult) {
         String value = rawResult == null ? "" : rawResult.trim();
         Matcher fenceMatcher = CODE_FENCE_PATTERN.matcher(value);
@@ -118,6 +146,9 @@ public class DietResultCodec {
         return value;
     }
 
+    /**
+     * 有些模型会在 JSON 前后补解释文字，这里只截取中间的 JSON 主体。
+     */
     private String extractJson(String cleaned) {
         if (cleaned.startsWith("{") && cleaned.endsWith("}")) {
             return cleaned;
@@ -154,6 +185,9 @@ public class DietResultCodec {
         return List.of();
     }
 
+    /**
+     * 从半结构化文本中提取一个标题对应的内容块。
+     */
     private String findSection(String content, String... keys) {
         for (String key : keys) {
             Pattern pattern = Pattern.compile("(?is)(?:^|\\n)\\s*" + Pattern.quote(key) + "\\s*[:：]\\s*(.*?)(?=\\n\\s*[\\p{IsHan}A-Za-z]+\\s*[:：]|$)");
@@ -168,6 +202,9 @@ public class DietResultCodec {
         return "";
     }
 
+    /**
+     * 把“替换方案1；替换方案2”这类文本切成数组，方便前端逐条展示。
+     */
     private List<String> splitAlternatives(String value) {
         if (!StringUtils.hasText(value)) {
             return List.of();
@@ -183,6 +220,9 @@ public class DietResultCodec {
         return StringUtils.hasText(value) ? value.trim() : defaultValue;
     }
 
+    /**
+     * 统一去掉“主方案：”“推荐方案：”等前缀，避免前端重复显示标题。
+     */
     private String trimRecommendation(String value) {
         String normalized = trimToDefault(value, "暂无推荐方案");
         return RECOMMENDATION_PREFIX_PATTERN.matcher(normalized).replaceFirst("").trim();

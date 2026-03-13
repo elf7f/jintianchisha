@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/system")
+/**
+ * 系统级辅助接口。
+ */
 public class SystemController {
 
     private final AiDietService aiDietService;
@@ -18,6 +21,9 @@ public class SystemController {
     }
 
     @GetMapping("/ai-status")
+    /**
+     * 返回模型是否可用，前端据此控制按钮状态和提示文案。
+     */
     public ApiResponse<AiStatusVO> aiStatus() {
         return ApiResponse.success(aiDietService.status());
     }

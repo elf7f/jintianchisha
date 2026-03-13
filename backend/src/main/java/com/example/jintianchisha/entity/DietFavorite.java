@@ -13,6 +13,11 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @TableName("diet_favorite")
+/**
+ * 收藏表实体。
+ *
+ * <p>收藏本质上是“用户 - 推荐记录”的关联关系。</p>
+ */
 public class DietFavorite {
 
     @TableId(type = IdType.AUTO)

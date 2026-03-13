@@ -13,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 
 @Service
+/**
+ * Prompt 模板维护服务。
+ */
 public class PromptTemplateService {
 
     private final PromptTemplateMapper promptTemplateMapper;
@@ -21,6 +24,9 @@ public class PromptTemplateService {
         this.promptTemplateMapper = promptTemplateMapper;
     }
 
+    /**
+     * 分页查询模板，当前默认按最近更新时间倒序排列。
+     */
     public PageResponse<PromptTemplate> page(long current, long size) {
         Page<PromptTemplate> page = promptTemplateMapper.selectPage(
                 new Page<>(current, size),
@@ -30,6 +36,9 @@ public class PromptTemplateService {
     }
 
     @Transactional
+    /**
+     * id 有值时走修改；否则走新增。
+     */
     public PromptTemplate save(PromptTemplateSaveRequest request) {
         LocalDateTime now = LocalDateTime.now();
         if (request.id() != null) {

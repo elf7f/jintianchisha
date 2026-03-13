@@ -26,6 +26,12 @@ import java.util.List;
 import java.util.Objects;
 
 @Service
+/**
+ * 饮食推荐核心业务服务。
+ *
+ * <p>负责把“本次条件”变成一条完整的推荐链路：
+ * 选模板 -> 查缓存/调模型 -> 结构化结果 -> 写历史记录。</p>
+ */
 public class DietService {
 
     private final AppCacheService appCacheService;
@@ -50,6 +56,9 @@ public class DietService {
     }
 
     @Transactional
+    /**
+     * 生成一条新的推荐，并把本次输入和输出都落到历史记录表。
+     */
     public DietRecommendVO recommend(Long userId, DietRecommendRequest request) {
         PromptTemplate template = selectTemplate(request);
         GeneratedRecommendation generated = loadOrGenerateRecommendation(request, template);
@@ -57,15 +66,24 @@ public class DietService {
         return new DietRecommendVO(record.getId(), generated.aiResult(), generated.structuredResult(), templateName(template));
     }
 
+    /**
+     * 读取旧记录中的条件，再复用 recommend 主流程。
+     */
     public DietRecommendVO regenerate(Long userId, Long recordId) {
         return recommend(userId, toRequest(requireOwnedRecord(userId, recordId)));
     }
 
+    /**
+     * 按业务规则自动选择模板类型。
+     */
     private PromptTemplate selectTemplate(DietRecommendRequest request) {
         PromptTemplate selected = findLatestEnabledTemplate(resolveTemplateType(request));
         return selected != null ? selected : findLatestEnabledTemplate("GENERAL");
     }
 
+    /**
+     * 先按“条件 + 模板”查缓存，未命中时才真正调用模型。
+     */
     private GeneratedRecommendation loadOrGenerateRecommendation(DietRecommendRequest request, PromptTemplate template) {
         RecommendCacheValue cachedRecommendation = appCacheService.getRecommend(buildCacheKey(request, template));
         if (cachedRecommendation != null) {
@@ -85,6 +103,9 @@ public class DietService {
         return new GeneratedRecommendation(promptContent, aiResult, structuredResult);
     }
 
+    /**
+     * 把本次推荐请求和最终结果持久化，供历史记录和收藏模块复用。
+     */
     private DietRecommendRecord saveRecord(Long userId, DietRecommendRequest request, GeneratedRecommendation generated) {
         DietRecommendRecord record = new DietRecommendRecord();
         record.setUserId(userId);
@@ -103,6 +124,9 @@ public class DietService {
         return record;
     }
 
+    /**
+     * 校验记录是否属于当前用户，防止越权访问他人历史记录。
+     */
     private DietRecommendRecord requireOwnedRecord(Long userId, Long recordId) {
         DietRecommendRecord existing = dietRecommendRecordMapper.selectById(recordId);
         if (existing == null || !Objects.equals(existing.getUserId(), userId)) {
@@ -111,6 +135,9 @@ public class DietService {
         return existing;
     }
 
+    /**
+     * 把历史记录还原成推荐请求对象，供“重新生成”复用。
+     */
     private DietRecommendRequest toRequest(DietRecommendRecord record) {
         return new DietRecommendRequest(
                 record.getMealType(),
@@ -124,6 +151,13 @@ public class DietService {
         );
     }
 
+    /**
+     * 模板选择规则：
+     * 1. 减脂/高蛋白优先；
+     * 2. 三人及以上走聚餐模板；
+     * 3. 有食材且不是外卖时走家常做饭模板；
+     * 4. 其他情况走通用模板。
+     */
     private String resolveTemplateType(DietRecommendRequest request) {
         String goal = safeText(request.healthGoal());
         if (goal.contains("减脂") || goal.contains("高蛋白")) {
@@ -138,6 +172,9 @@ public class DietService {
         return "GENERAL";
     }
 
+    /**
+     * 只从启用状态的模板中挑选最新一条。
+     */
     private PromptTemplate findLatestEnabledTemplate(String templateType) {
         List<PromptTemplate> templates = promptTemplateMapper.selectList(new LambdaQueryWrapper<PromptTemplate>()
                 .eq(PromptTemplate::getStatus, 1)
@@ -150,6 +187,9 @@ public class DietService {
         return template == null ? null : template.getTemplateName();
     }
 
+    /**
+     * 用请求条件和模板版本拼接缓存键，确保模板内容变更后旧缓存自动失效。
+     */
     private String buildCacheKey(DietRecommendRequest request, PromptTemplate template) {
         String rawKey = safeText(request.mealType()) + "|" +
                 request.peopleCount() + "|" +
@@ -167,6 +207,9 @@ public class DietService {
         return value == null ? "" : value.trim();
     }
 
+    /**
+     * 内部传递用的小对象，把一次模型调用或缓存命中返回的数据收拢到一起。
+     */
     private record GeneratedRecommendation(
             String promptContent,
             String aiResult,

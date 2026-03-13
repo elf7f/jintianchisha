@@ -13,6 +13,12 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
+/**
+ * 开发环境初始化器。
+ *
+ * <p>项目第一次启动时自动补齐演示账号和默认 Prompt 模板，
+ * 避免每次都手动插入演示数据。</p>
+ */
 public class DevelopmentDataInitializer implements CommandLineRunner {
 
     private final SysUserMapper sysUserMapper;
@@ -33,6 +39,9 @@ public class DevelopmentDataInitializer implements CommandLineRunner {
         initPromptTemplates();
     }
 
+    /**
+     * 只在用户不存在时插入，避免每次重启都重复生成数据。
+     */
     private void initUser(String username, String password, String nickname) {
         Long count = sysUserMapper.selectCount(new LambdaQueryWrapper<SysUser>()
                 .eq(SysUser::getUsername, username));
@@ -50,6 +59,9 @@ public class DevelopmentDataInitializer implements CommandLineRunner {
         sysUserMapper.insert(user);
     }
 
+    /**
+     * 初始化系统内置模板。后续如果库里已经有相同类型和名称的模板，则不覆盖。
+     */
     private void initPromptTemplates() {
         List<PromptTemplateSeed> seeds = List.of(
                 new PromptTemplateSeed("通用推荐模板", "GENERAL", "优先给出日常、好执行、预算可控的建议。"),
@@ -76,6 +88,9 @@ public class DevelopmentDataInitializer implements CommandLineRunner {
         }
     }
 
+    /**
+     * 只在初始化阶段使用的模板种子定义。
+     */
     private record PromptTemplateSeed(String templateName, String templateType, String templateContent) {
     }
 }

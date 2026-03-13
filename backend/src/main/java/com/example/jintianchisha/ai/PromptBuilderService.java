@@ -6,6 +6,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
+/**
+ * 负责把前端输入条件和 Prompt 模板拼成最终发给模型的提示词。
+ *
+ * <p>这里尽量把 Prompt 结构固定下来，便于后续维护和调试：
+ * 角色说明 -> 场景模板 -> 本次条件 -> 输出约束 -> 补充约束。</p>
+ */
 public class PromptBuilderService {
 
     private static final String ROLE_DESCRIPTION = """
@@ -26,6 +32,9 @@ public class PromptBuilderService {
             要求：所有字段必须返回；alternatives 至少给 2 个字符串元素。
             """;
 
+    /**
+     * 生成最终 Prompt。业务层只关心“给模型发什么”，不关心拼装细节。
+     */
     public String buildPrompt(DietRecommendRequest request, PromptTemplate template) {
         return ROLE_DESCRIPTION
                 + buildTemplateSection(template)
@@ -34,6 +43,9 @@ public class PromptBuilderService {
                 + buildConstraintSection(template);
     }
 
+    /**
+     * 展示当前采用的模板名称和类型，便于模型理解这是哪个场景的推荐。
+     */
     private String buildTemplateSection(PromptTemplate template) {
         if (template == null) {
             return "";
@@ -41,6 +53,9 @@ public class PromptBuilderService {
         return "场景模板：%s（%s）%n".formatted(template.getTemplateName(), template.getTemplateType());
     }
 
+    /**
+     * 把本次请求条件展开成固定结构，减少模型对输入顺序的敏感性。
+     */
     private String buildConditions(DietRecommendRequest request) {
         return """
                 本次推荐条件：
@@ -64,6 +79,9 @@ public class PromptBuilderService {
         );
     }
 
+    /**
+     * 模板里维护的文本被视为附加策略，例如“预算优先”“步骤控制在 20 分钟内”。
+     */
     private String buildConstraintSection(PromptTemplate template) {
         if (template == null || !StringUtils.hasText(template.getTemplateContent())) {
             return "";

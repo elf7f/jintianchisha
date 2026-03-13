@@ -18,6 +18,12 @@ import org.springframework.retry.support.RetryTemplate;
 import org.springframework.util.StringUtils;
 
 @Service
+/**
+ * 基于 Spring AI 的真实模型实现。
+ *
+ * <p>当前项目走 OpenAI 兼容接口，因此既可以直连 OpenAI，
+ * 也可以通过兼容网关接入其他供应商。</p>
+ */
 public class SpringAiDietService implements AiDietService {
 
     private static final Logger log = LoggerFactory.getLogger(SpringAiDietService.class);
@@ -43,6 +49,8 @@ public class SpringAiDietService implements AiDietService {
 
     @Override
     public String generateRecommendation(DietRecommendRequest request, String promptContent) {
+        // 不在应用启动阶段强依赖 API Key，而是在真正发起推荐时再给出业务提示，
+        // 这样本地开发和前端联调时后端也能正常启动。
         if (!StringUtils.hasText(apiKey)) {
             throw new BizException("AI 模型尚未配置 OPENAI_API_KEY，后端已启动，但当前无法生成推荐。");
         }
@@ -63,6 +71,7 @@ public class SpringAiDietService implements AiDietService {
 
     @Override
     public AiStatusVO status() {
+        // 前端通过这个状态决定是否禁用推荐按钮，以及展示什么提示文案。
         if (StringUtils.hasText(apiKey)) {
             return new AiStatusVO(true, "AI 模型已配置，可以正常生成推荐。", model);
         }
@@ -75,6 +84,7 @@ public class SpringAiDietService implements AiDietService {
             return localClient;
         }
         synchronized (this) {
+            // ChatClient 初始化成本较高，只在第一次真正调用模型时延迟创建。
             if (chatClient == null) {
                 chatClient = buildChatClient();
             }
@@ -83,6 +93,7 @@ public class SpringAiDietService implements AiDietService {
     }
 
     private ChatClient buildChatClient() {
+        // baseUrl 可切换到任意 OpenAI 兼容网关，因此这里不把供应商写死。
         OpenAiApi.Builder apiBuilder = OpenAiApi.builder().apiKey(apiKey);
         if (StringUtils.hasText(baseUrl)) {
             apiBuilder.baseUrl(baseUrl);

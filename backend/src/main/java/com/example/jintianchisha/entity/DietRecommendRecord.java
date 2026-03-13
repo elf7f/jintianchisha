@@ -14,6 +14,11 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @TableName("diet_recommend_record")
+/**
+ * 推荐记录表实体。
+ *
+ * <p>保存一次推荐请求的输入条件、实际 Prompt 和最终 AI 结果。</p>
+ */
 public class DietRecommendRecord {
 
     @TableId(type = IdType.AUTO)

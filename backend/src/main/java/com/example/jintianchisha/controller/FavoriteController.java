@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/favorite")
+/**
+ * 收藏相关接口。
+ */
 public class FavoriteController {
 
     private final AuthService authService;
@@ -28,6 +31,9 @@ public class FavoriteController {
     }
 
     @PostMapping("/add/{recordId}")
+    /**
+     * 把一条推荐记录加入收藏。
+     */
     public ApiResponse<Void> add(HttpServletRequest httpRequest,
                                  @PathVariable Long recordId) {
         SysUser user = authService.requireCurrentUser(httpRequest);
@@ -36,6 +42,9 @@ public class FavoriteController {
     }
 
     @DeleteMapping("/{recordId}")
+    /**
+     * 取消收藏。
+     */
     public ApiResponse<Void> remove(HttpServletRequest httpRequest,
                                     @PathVariable Long recordId) {
         SysUser user = authService.requireCurrentUser(httpRequest);
@@ -44,6 +53,9 @@ public class FavoriteController {
     }
 
     @GetMapping("/page")
+    /**
+     * 分页查看当前用户的收藏结果。
+     */
     public ApiResponse<PageResponse<DietRecordVO>> page(HttpServletRequest httpRequest,
                                                         @RequestParam(defaultValue = "1") long current,
                                                         @RequestParam(defaultValue = "10") long size) {
